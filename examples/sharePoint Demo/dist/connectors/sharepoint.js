@@ -1,0 +1,687 @@
+import { getClient } from '../power-apps-data.js';
+import { _dbgWrap } from '../codeapp.js';
+
+const DATA_SOURCE_NAME = 'sharepointonline';
+
+const dataSourcesInfo = {
+  [DATA_SOURCE_NAME]: {
+    tableId: '',
+    version: '',
+    primaryKey: '',
+    dataSourceType: 'Connector',
+    apis: {
+      GetItems: {
+        path: '/{connectionId}/datasets/{siteUrl}/tables/{table}/items',
+        method: 'GET',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'table', in: 'path', required: true, type: 'string' },
+          { name: '$filter', in: 'query', required: false, type: 'string' },
+          { name: '$orderby', in: 'query', required: false, type: 'string' },
+          { name: '$top', in: 'query', required: false, type: 'integer' },
+          { name: '$skip', in: 'query', required: false, type: 'integer' },
+        ],
+      },
+      GetItem: {
+        path: '/{connectionId}/datasets/{siteUrl}/tables/{table}/items/{id}',
+        method: 'GET',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'table', in: 'path', required: true, type: 'string' },
+          { name: 'id', in: 'path', required: true, type: 'string' },
+        ],
+      },
+      PostItem: {
+        path: '/{connectionId}/datasets/{siteUrl}/tables/{table}/items',
+        method: 'POST',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'table', in: 'path', required: true, type: 'string' },
+          { name: 'item', in: 'body', required: true, type: 'object' },
+        ],
+      },
+      PatchItem: {
+        path: '/{connectionId}/datasets/{siteUrl}/tables/{table}/items/{id}',
+        method: 'PATCH',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'table', in: 'path', required: true, type: 'string' },
+          { name: 'id', in: 'path', required: true, type: 'string' },
+          { name: 'item', in: 'body', required: true, type: 'object' },
+        ],
+      },
+      DeleteItem: {
+        path: '/{connectionId}/datasets/{siteUrl}/tables/{table}/items/{id}',
+        method: 'DELETE',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'table', in: 'path', required: true, type: 'string' },
+          { name: 'id', in: 'path', required: true, type: 'string' },
+        ],
+      },
+      GetTables: {
+        path: '/{connectionId}/datasets/{siteUrl}/tables',
+        method: 'GET',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+        ],
+      },
+      GetDataSetsMetadata: {
+        path: '/{connectionId}/datasets/{siteUrl}',
+        method: 'GET',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+        ],
+      },
+      CreateFile: {
+        path: '/{connectionId}/datasets/{siteUrl}/files',
+        method: 'POST',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'folderPath', in: 'query', required: true, type: 'string' },
+          { name: 'name', in: 'query', required: true, type: 'string' },
+          { name: 'body', in: 'body', required: true, type: 'object' },
+        ],
+      },
+      UpdateFile: {
+        path: '/{connectionId}/datasets/{siteUrl}/files/{id}',
+        method: 'PUT',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'id', in: 'path', required: true, type: 'string' },
+          { name: 'body', in: 'body', required: true, type: 'object' },
+        ],
+      },
+      DeleteFile: {
+        path: '/{connectionId}/datasets/{siteUrl}/files/{id}',
+        method: 'DELETE',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'id', in: 'path', required: true, type: 'string' },
+        ],
+      },
+      MoveFile: {
+        path: '/{connectionId}/datasets/{siteUrl}/files/{id}/moveto',
+        method: 'POST',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'id', in: 'path', required: true, type: 'string' },
+          { name: 'destinationFolderPath', in: 'query', required: true, type: 'string' },
+          { name: 'newFileName', in: 'query', required: false, type: 'string' },
+        ],
+      },
+      GetFileMetadata: {
+        path: '/{connectionId}/datasets/{siteUrl}/files/{id}',
+        method: 'GET',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'siteUrl', in: 'path', required: true, type: 'string' },
+          { name: 'id', in: 'path', required: true, type: 'string' },
+        ],
+      },
+      HttpRequest: {
+        path: '/{connectionId}/httprequest',
+        method: 'POST',
+        parameters: [
+          { name: 'connectionId', in: 'path', required: true, type: 'string' },
+          { name: 'method', in: 'body', required: true, type: 'string' },
+          { name: 'uri', in: 'body', required: true, type: 'string' },
+          { name: 'headers', in: 'body', required: false, type: 'object' },
+          { name: 'body', in: 'body', required: false, type: 'string' },
+        ],
+      },
+    },
+  },
+};
+
+const sharePointListCache = new Map();
+
+function initSharePointClient() {
+  return getClient(dataSourcesInfo);
+}
+
+async function executeConnectorOperation(operationName, parameters = {}) {
+  try {
+    const oClient = await initSharePointClient();
+    const oResult = await oClient.executeAsync({
+      connectorOperation: {
+        tableName: DATA_SOURCE_NAME,
+        operationName,
+        parameters,
+      },
+    });
+
+    if (!oResult) {
+      throw new Error('No result returned');
+    }
+
+    if (oResult.success === false) {
+      throw new Error(getSpErrorMessage(oResult.error));
+    }
+
+    return Object.prototype.hasOwnProperty.call(oResult, 'data') ? oResult.data : oResult;
+  } catch (oError) {
+    throw new Error('SharePoint ' + operationName + ' failed: ' + getSpErrorMessage(oError));
+  }
+}
+
+function pickSharePointValue() {
+  for (let iIndex = 0; iIndex < arguments.length; iIndex += 1) {
+    const oValue = arguments[iIndex];
+    if (oValue !== undefined && oValue !== null) {
+      return oValue;
+    }
+  }
+
+  return undefined;
+}
+
+function isSharePointRecord(oValue) {
+  return !!oValue && typeof oValue === 'object' && !Array.isArray(oValue);
+}
+
+function getSpErrorMessage(oError) {
+  if (!oError) {
+    return 'Unknown error';
+  }
+
+  if (typeof oError === 'string') {
+    return oError;
+  }
+
+  if (oError instanceof Error && oError.message) {
+    return oError.message;
+  }
+
+  const aCandidates = [
+    oError.message,
+    oError.error && oError.error.message,
+    oError.body && oError.body.message,
+    oError.body && oError.body.error && oError.body.error.message,
+    oError.data && oError.data.message,
+    oError.detail,
+  ];
+
+  const sCandidate = aCandidates.find((sValue) => typeof sValue === 'string' && sValue.trim() !== '');
+  if (sCandidate) {
+    return sCandidate;
+  }
+
+  try {
+    return JSON.stringify(oError);
+  } catch (oStringifyError) {
+    return String(oError);
+  }
+}
+
+function requireNonEmptyString(sValue, sLabel) {
+  if (typeof sValue !== 'string' || sValue.trim() === '') {
+    throw new Error('SharePoint ' + sLabel + ' is required.');
+  }
+
+  return sValue.trim();
+}
+
+function requireRecord(oValue, sLabel) {
+  if (!oValue || typeof oValue !== 'object' || Array.isArray(oValue)) {
+    throw new Error('SharePoint ' + sLabel + ' must be an object.');
+  }
+
+  return oValue;
+}
+
+function normalizeHeaders(oHeaders) {
+  if (oHeaders == null) {
+    return {};
+  }
+
+  if (typeof oHeaders !== 'object' || Array.isArray(oHeaders)) {
+    throw new Error('SharePoint request headers must be an object.');
+  }
+
+  return oHeaders;
+}
+
+function normalizeNumericQueryValue(value, sLabel) {
+  if (value == null || value === '') {
+    return null;
+  }
+
+  const iValue = Number(value);
+  if (!Number.isFinite(iValue)) {
+    throw new Error('SharePoint ' + sLabel + ' must be numeric.');
+  }
+
+  return iValue;
+}
+
+function requireItemId(iItemId) {
+  if ((typeof iItemId !== 'string' && typeof iItemId !== 'number') || String(iItemId).trim() === '') {
+    throw new Error('SharePoint item ID is required.');
+  }
+
+  return iItemId;
+}
+
+function buildSiteUrlParam(siteUrl) {
+  return encodeURIComponent(requireNonEmptyString(siteUrl, 'site URL'));
+}
+
+function buildListContext(siteUrl, listId) {
+  return {
+    siteUrl: buildSiteUrlParam(siteUrl),
+    table: requireNonEmptyString(String(listId || ''), 'list ID'),
+  };
+}
+
+function buildItemQueryParameters(siteUrl, listId, { filter, orderBy, top, skip } = {}) {
+  const oParameters = buildListContext(siteUrl, listId);
+  if (filter) {
+    oParameters.$filter = String(filter);
+  }
+  if (orderBy) {
+    oParameters.$orderby = String(orderBy);
+  }
+
+  const iTop = normalizeNumericQueryValue(top, 'top');
+  const iSkip = normalizeNumericQueryValue(skip, 'skip');
+  if (iTop != null) {
+    oParameters.$top = iTop;
+  }
+  if (iSkip != null) {
+    oParameters.$skip = iSkip;
+  }
+
+  return oParameters;
+}
+
+function normalizeCollection(oPayload) {
+  if (Array.isArray(oPayload)) {
+    return oPayload;
+  }
+
+  const aCandidates = [
+    oPayload,
+    oPayload && oPayload.value,
+    oPayload && oPayload.items,
+    oPayload && oPayload.results,
+    oPayload && oPayload.body,
+    oPayload && oPayload.data,
+    oPayload && oPayload.result,
+    oPayload && oPayload.response,
+    oPayload && oPayload.d && oPayload.d.results,
+  ];
+
+  const aMatch = aCandidates.find((oCandidate) => Array.isArray(oCandidate));
+  return aMatch || [];
+}
+
+function normalizeSharePointLookupValue(value) {
+  if (value === undefined || value === null) {
+    return '';
+  }
+
+  return String(value).trim().toLowerCase();
+}
+
+function normalizeSharePointListReference(listReference) {
+  if (typeof listReference === 'string' || typeof listReference === 'number') {
+    const sValue = String(listReference).trim();
+    if (!sValue) {
+      throw new Error('SharePoint list reference is required.');
+    }
+
+    return { listName: sValue };
+  }
+
+  if (!isSharePointRecord(listReference)) {
+    throw new Error('SharePoint list reference must be a string or object.');
+  }
+
+  return listReference;
+}
+
+function getSharePointTableToken(oTable) {
+  const sCandidate = pickSharePointValue(
+    oTable && oTable.Name,
+    oTable && oTable.name,
+    oTable && oTable.table,
+    oTable && oTable.TableName,
+    oTable && oTable.tableName,
+    oTable && oTable.LogicalName,
+    oTable && oTable.logicalName
+  );
+
+  return typeof sCandidate === 'string' ? sCandidate.trim() : '';
+}
+
+function getSharePointExternalListId(oTable) {
+  const sCandidate = pickSharePointValue(
+    oTable && oTable.Id,
+    oTable && oTable.id,
+    oTable && oTable.TableId,
+    oTable && oTable.tableId,
+    oTable && oTable.ListId,
+    oTable && oTable.listId,
+    oTable && oTable.UniqueId,
+    oTable && oTable.uniqueId,
+    getSharePointTableToken(oTable)
+  );
+
+  return typeof sCandidate === 'string' ? sCandidate.trim() : '';
+}
+
+function getSharePointTableNames(oTable) {
+  const aCandidates = [
+    oTable && oTable.DisplayName,
+    oTable && oTable.displayName,
+    oTable && oTable.Title,
+    oTable && oTable.title,
+    oTable && oTable.ListName,
+    oTable && oTable.listName,
+    oTable && oTable.Name,
+    oTable && oTable.name,
+  ];
+
+  return aCandidates
+    .filter((sValue, iIndex, aValues) => typeof sValue === 'string' && sValue.trim() !== '' && aValues.indexOf(sValue) === iIndex)
+    .map((sValue) => sValue.trim());
+}
+
+function getSharePointPreferredListName(oTable, sFallback) {
+  return pickSharePointValue(...getSharePointTableNames(oTable), sFallback, '');
+}
+
+function getSharePointListCacheKey(siteUrl, { listId, listName } = {}) {
+  return [
+    buildSiteUrlParam(siteUrl),
+    normalizeSharePointLookupValue(listId),
+    normalizeSharePointLookupValue(listName),
+  ].join('::');
+}
+
+function createResolvedSharePointList(siteUrl, oTable, { listId, listName, accessLabel, matchedBy } = {}) {
+  const sSiteUrl = requireNonEmptyString(siteUrl, 'site URL');
+  const sTableToken = requireNonEmptyString(getSharePointTableToken(oTable) || getSharePointExternalListId(oTable), 'table token');
+  const sResolvedListId = requireNonEmptyString(getSharePointExternalListId(oTable) || listId || sTableToken, 'list ID');
+  const sResolvedListName = getSharePointPreferredListName(oTable, listName || sResolvedListId);
+  const sAccessLabel = pickSharePointValue(accessLabel, 'Connector table API');
+  const sMatchedBy = pickSharePointValue(matchedBy, 'connector table lookup');
+
+  return {
+    siteUrl: sSiteUrl,
+    listId: sResolvedListId,
+    listName: sResolvedListName,
+    table: sTableToken,
+    accessLabel: sAccessLabel,
+    matchedBy: sMatchedBy,
+    rawTable: oTable || null,
+    sSiteUrl: sSiteUrl,
+    sListId: sResolvedListId,
+    sListName: sResolvedListName,
+    sAccessLabel: sAccessLabel,
+    sMatchedBy: sMatchedBy,
+    oTable: oTable || null,
+  };
+}
+
+function createConfiguredSharePointList(siteUrl, { listId, listName, accessLabel, matchedBy } = {}) {
+  const sSiteUrl = requireNonEmptyString(siteUrl, 'site URL');
+  const sResolvedListId = requireNonEmptyString(String(listId || ''), 'list ID');
+  const sResolvedListName = requireNonEmptyString(String(listName || sResolvedListId), 'list name');
+  const sAccessLabel = pickSharePointValue(accessLabel, 'Configured list ID');
+  const sMatchedBy = pickSharePointValue(matchedBy, 'configured list ID');
+
+  return {
+    siteUrl: sSiteUrl,
+    listId: sResolvedListId,
+    listName: sResolvedListName,
+    table: sResolvedListId,
+    accessLabel: sAccessLabel,
+    matchedBy: sMatchedBy,
+    rawTable: null,
+    sSiteUrl: sSiteUrl,
+    sListId: sResolvedListId,
+    sListName: sResolvedListName,
+    sAccessLabel: sAccessLabel,
+    sMatchedBy: sMatchedBy,
+    oTable: null,
+  };
+}
+
+function findSharePointTable(aTables, { listId, listName } = {}) {
+  const sNormalizedListId = normalizeSharePointLookupValue(listId);
+  const sNormalizedListName = normalizeSharePointLookupValue(listName);
+
+  return normalizeCollection(aTables).find((oTable) => {
+    const aIdCandidates = [
+      getSharePointTableToken(oTable),
+      getSharePointExternalListId(oTable),
+    ].map((sValue) => normalizeSharePointLookupValue(sValue)).filter(Boolean);
+
+    if (sNormalizedListId && aIdCandidates.indexOf(sNormalizedListId) !== -1) {
+      return true;
+    }
+
+    if (!sNormalizedListName) {
+      return false;
+    }
+
+    return getSharePointTableNames(oTable).some((sCandidate) => normalizeSharePointLookupValue(sCandidate) === sNormalizedListName);
+  }) || null;
+}
+
+export const callSharePointOperation = async (operationName, parameters = {}) => _dbgWrap('callSharePointOperation', [operationName, parameters], async function() {
+  return executeConnectorOperation(operationName, parameters);
+});
+
+export const sendHttpRequest = async ({ method = 'GET', uri, headers, body } = {}) => _dbgWrap('sendHttpRequest', [{ method, uri, headers, body }], async function() {
+  return executeConnectorOperation('HttpRequest', {
+    method: String(method || 'GET').toUpperCase(),
+    uri: requireNonEmptyString(uri, 'request URI'),
+    headers: normalizeHeaders(headers),
+    body: body == null ? '' : body,
+  });
+});
+
+export const getItems = async (siteUrl, listId, { filter, orderBy, top, skip } = {}) => _dbgWrap('getItems', [siteUrl, listId, { filter, orderBy, top, skip }], async function() {
+  return executeConnectorOperation('GetItems', buildItemQueryParameters(siteUrl, listId, { filter, orderBy, top, skip }));
+});
+
+export const getSpItem = async (siteUrl, listId, itemId) => _dbgWrap('getSpItem', [siteUrl, listId, itemId], async function() {
+  return executeConnectorOperation('GetItem', Object.assign(buildListContext(siteUrl, listId), {
+    id: requireItemId(itemId),
+  }));
+});
+
+export const createSpItem = async (siteUrl, listId, fields) => _dbgWrap('createSpItem', [siteUrl, listId, fields], async function() {
+  return executeConnectorOperation('PostItem', Object.assign(buildListContext(siteUrl, listId), {
+    item: requireRecord(fields, 'item payload'),
+  }));
+});
+
+export const updateSpItem = async (siteUrl, listId, itemId, changedFields) => _dbgWrap('updateSpItem', [siteUrl, listId, itemId, changedFields], async function() {
+  return executeConnectorOperation('PatchItem', Object.assign(buildListContext(siteUrl, listId), {
+    id: requireItemId(itemId),
+    item: requireRecord(changedFields, 'item payload'),
+  }));
+});
+
+export const deleteSpItem = async (siteUrl, listId, itemId) => _dbgWrap('deleteSpItem', [siteUrl, listId, itemId], async function() {
+  return executeConnectorOperation('DeleteItem', Object.assign(buildListContext(siteUrl, listId), {
+    id: requireItemId(itemId),
+  }));
+});
+
+export const listTables = async (siteUrl) => _dbgWrap('listTables', [siteUrl], async function() {
+  return normalizeCollection(await executeConnectorOperation('GetTables', {
+    siteUrl: buildSiteUrlParam(siteUrl),
+  }));
+});
+
+export const listLibrary = async (siteUrl) => _dbgWrap('listLibrary', [siteUrl], async function() {
+  return executeConnectorOperation('GetDataSetsMetadata', {
+    siteUrl: buildSiteUrlParam(siteUrl),
+  });
+});
+
+export const resolveSharePointList = async (siteUrl, listReference = {}) => _dbgWrap('resolveSharePointList', [siteUrl, listReference], async function() {
+  const sSiteUrl = requireNonEmptyString(siteUrl, 'site URL');
+  const oReference = normalizeSharePointListReference(listReference);
+  const sListId = typeof pickSharePointValue(oReference.listId, oReference.sListId, oReference.table) === 'string' ? pickSharePointValue(oReference.listId, oReference.sListId, oReference.table).trim() : '';
+  const sListName = typeof pickSharePointValue(oReference.listName, oReference.sListName, oReference.name, oReference.title) === 'string' ? pickSharePointValue(oReference.listName, oReference.sListName, oReference.name, oReference.title).trim() : '';
+  const bRefresh = oReference.refresh === true;
+  const bSkipTableLookup = oReference.skipTableLookup === true;
+
+  if (!sListId && !sListName) {
+    throw new Error('Provide a SharePoint listId or listName.');
+  }
+
+  const sCacheKey = getSharePointListCacheKey(sSiteUrl, { listId: sListId, listName: sListName });
+  if (!bRefresh && sharePointListCache.has(sCacheKey)) {
+    return sharePointListCache.get(sCacheKey);
+  }
+
+  let oResolvedList = null;
+  let oLookupError = null;
+
+  if (!bSkipTableLookup) {
+    try {
+      const aTables = await listTables(sSiteUrl);
+      const oMatchedTable = findSharePointTable(aTables, {
+        listId: sListId,
+        listName: sListName,
+      });
+
+      if (oMatchedTable) {
+        oResolvedList = createResolvedSharePointList(sSiteUrl, oMatchedTable, {
+          listId: sListId,
+          listName: sListName,
+          matchedBy: sListId ? 'connector table ID' : 'connector table name',
+        });
+      }
+    } catch (oError) {
+      oLookupError = oError;
+    }
+  }
+
+  if (!oResolvedList && sListId) {
+    oResolvedList = createConfiguredSharePointList(sSiteUrl, {
+      listId: sListId,
+      listName: sListName,
+    });
+  }
+
+  if (!oResolvedList && oLookupError) {
+    throw oLookupError;
+  }
+
+  if (!oResolvedList) {
+    throw new Error('SharePoint list "' + sListName + '" was not found for site ' + sSiteUrl + '.');
+  }
+
+  sharePointListCache.set(sCacheKey, oResolvedList);
+  return oResolvedList;
+});
+
+export const getItemsByList = async (siteUrl, listReference, queryOptions = {}) => _dbgWrap('getItemsByList', [siteUrl, listReference, queryOptions], async function() {
+  const oResolvedList = await resolveSharePointList(siteUrl, listReference);
+  return getItems(oResolvedList.siteUrl, pickSharePointValue(oResolvedList.table, oResolvedList.listId), queryOptions);
+});
+
+export const getSpItemByList = async (siteUrl, listReference, itemId) => _dbgWrap('getSpItemByList', [siteUrl, listReference, itemId], async function() {
+  const oResolvedList = await resolveSharePointList(siteUrl, listReference);
+  return getSpItem(oResolvedList.siteUrl, pickSharePointValue(oResolvedList.table, oResolvedList.listId), itemId);
+});
+
+export const createSpItemByList = async (siteUrl, listReference, fields) => _dbgWrap('createSpItemByList', [siteUrl, listReference, fields], async function() {
+  const oResolvedList = await resolveSharePointList(siteUrl, listReference);
+  return createSpItem(oResolvedList.siteUrl, pickSharePointValue(oResolvedList.table, oResolvedList.listId), fields);
+});
+
+export const updateSpItemByList = async (siteUrl, listReference, itemId, changedFields) => _dbgWrap('updateSpItemByList', [siteUrl, listReference, itemId, changedFields], async function() {
+  const oResolvedList = await resolveSharePointList(siteUrl, listReference);
+  return updateSpItem(oResolvedList.siteUrl, pickSharePointValue(oResolvedList.table, oResolvedList.listId), itemId, changedFields);
+});
+
+export const deleteSpItemByList = async (siteUrl, listReference, itemId) => _dbgWrap('deleteSpItemByList', [siteUrl, listReference, itemId], async function() {
+  const oResolvedList = await resolveSharePointList(siteUrl, listReference);
+  return deleteSpItem(oResolvedList.siteUrl, pickSharePointValue(oResolvedList.table, oResolvedList.listId), itemId);
+});
+
+export const createFile = async (siteUrl, folderPath, fileName, fileContent) => _dbgWrap('createFile', [siteUrl, folderPath, fileName, fileContent], async function() {
+  return executeConnectorOperation('CreateFile', {
+    siteUrl: buildSiteUrlParam(siteUrl),
+    folderPath: requireNonEmptyString(folderPath, 'folder path'),
+    name: requireNonEmptyString(fileName, 'file name'),
+    body: fileContent,
+  });
+});
+
+export const updateFile = async (siteUrl, fileId, fileContent) => _dbgWrap('updateFile', [siteUrl, fileId, fileContent], async function() {
+  return executeConnectorOperation('UpdateFile', {
+    siteUrl: buildSiteUrlParam(siteUrl),
+    id: requireNonEmptyString(String(fileId || ''), 'file ID'),
+    body: fileContent,
+  });
+});
+
+export const deleteFile = async (siteUrl, fileId) => _dbgWrap('deleteFile', [siteUrl, fileId], async function() {
+  return executeConnectorOperation('DeleteFile', {
+    siteUrl: buildSiteUrlParam(siteUrl),
+    id: requireNonEmptyString(String(fileId || ''), 'file ID'),
+  });
+});
+
+export const moveFile = async (siteUrl, sourceFileId, destinationFolderPath, newFileName) => _dbgWrap('moveFile', [siteUrl, sourceFileId, destinationFolderPath, newFileName], async function() {
+  return executeConnectorOperation('MoveFile', {
+    siteUrl: buildSiteUrlParam(siteUrl),
+    id: requireNonEmptyString(String(sourceFileId || ''), 'source file ID'),
+    destinationFolderPath: requireNonEmptyString(destinationFolderPath, 'destination folder path'),
+    newFileName: newFileName || '',
+  });
+});
+
+export const getFileMetadata = async (siteUrl, fileId) => _dbgWrap('getFileMetadata', [siteUrl, fileId], async function() {
+  return executeConnectorOperation('GetFileMetadata', {
+    siteUrl: buildSiteUrlParam(siteUrl),
+    id: requireNonEmptyString(String(fileId || ''), 'file ID'),
+  });
+});
+
+const SharePointService = {
+  callSharePointOperation,
+  sendHttpRequest,
+  resolveSharePointList,
+  getItems,
+  getSpItem,
+  createSpItem,
+  updateSpItem,
+  deleteSpItem,
+  getItemsByList,
+  getSpItemByList,
+  createSpItemByList,
+  updateSpItemByList,
+  deleteSpItemByList,
+  listTables,
+  listLibrary,
+  createFile,
+  updateFile,
+  deleteFile,
+  moveFile,
+  getFileMetadata,
+};
+
+export { SharePointService };
+export default SharePointService;
