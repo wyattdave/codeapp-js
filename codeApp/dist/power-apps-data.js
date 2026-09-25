@@ -1,5 +1,5 @@
 /* power-apps-data.js - Standalone Power Apps SDK for Code Apps
-   Bundled from @microsoft/power-apps v1.3.1
+   Bundled from @microsoft/power-apps v1.4.0, updated with codeApps v2.3.0 
    Zero runtime dependencies; backward-compatible helpers retained. */
 
 // node_modules/@microsoft/power-apps/dist/internal/plugins/DefaultPowerAppsBridge.js
@@ -753,11 +753,11 @@ var DefaultDataOperationOrchestrator = class {
    * @returns A promise that resolves to the operation result.
    * @throws DataOperationError if the operation fails.
    */
-  async updateRecordAsync(tableName, id, data) {
+  async updateRecordAsync(tableName, id, data, partitionId) {
     try {
       this._validateParams({ tableName, id, data });
       const executor = await this._getExecutor(tableName);
-      return await executor.updateRecordAsync(tableName, id, data);
+      return await executor.updateRecordAsync(tableName, id, data, partitionId);
     } catch (error) {
       return createErrorResponse(error, "Update record operation failed");
     }
@@ -772,11 +772,11 @@ var DefaultDataOperationOrchestrator = class {
    * @returns A promise that resolves to the operation result.
    * @throws DataOperationError if the operation fails.
    */
-  async uploadFileToRecord(tableName, id, columnName, fileName, data) {
+  async uploadFileToRecord(tableName, id, columnName, fileName, data, partitionId) {
     try {
       this._validateParams({ tableName, id, columnName, fileName, data });
       const executor = await this._getExecutor(tableName);
-      return await executor.uploadFileToRecord(tableName, id, columnName, fileName, data);
+      return await executor.uploadFileToRecord(tableName, id, columnName, fileName, data, partitionId);
     } catch (error) {
       return createErrorResponse(error, "Upload record operation failed");
     }
@@ -789,11 +789,11 @@ var DefaultDataOperationOrchestrator = class {
    * @returns A promise that resolves to the operation result with file contents as binary data (Uint8Array).
    * @throws DataOperationError if the operation fails.
    */
-  async downloadFileFromRecord(tableName, id, columnName) {
+  async downloadFileFromRecord(tableName, id, columnName, partitionId) {
     try {
       this._validateParams({ tableName, id, columnName });
       const executor = await this._getExecutor(tableName);
-      return await executor.downloadFileFromRecord(tableName, id, columnName);
+      return await executor.downloadFileFromRecord(tableName, id, columnName, partitionId);
     } catch (error) {
       return createErrorResponse(error, "Download record operation failed");
     }
@@ -824,11 +824,11 @@ var DefaultDataOperationOrchestrator = class {
    * @param columnName - The name of the file or image column whose data should be deleted.
    * @returns A promise that resolves to the operation result.
    */
-  async deleteFileOrImageFromRecord(tableName, recordId, columnName) {
+  async deleteFileOrImageFromRecord(tableName, recordId, columnName, partitionId) {
     try {
       this._validateParams({ tableName, recordId, columnName });
       const executor = await this._getExecutor(tableName);
-      return await executor.deleteFileOrImageFromRecord(tableName, recordId, columnName);
+      return await executor.deleteFileOrImageFromRecord(tableName, recordId, columnName, partitionId);
     } catch (error) {
       return createErrorResponse(error, "Delete file or image operation failed");
     }
@@ -840,11 +840,11 @@ var DefaultDataOperationOrchestrator = class {
    * @returns A promise that resolves to the operation result.
    * @throws DataOperationError if the operation fails.
    */
-  async deleteRecordAsync(tableName, id) {
+  async deleteRecordAsync(tableName, id, partitionId) {
     try {
       this._validateParams({ tableName, id });
       const executor = await this._getExecutor(tableName);
-      return await executor.deleteRecordAsync(tableName, id);
+      return await executor.deleteRecordAsync(tableName, id, partitionId);
     } catch (error) {
       return createErrorResponse(error, "Delete record operation failed");
     }
@@ -1095,7 +1095,7 @@ var ConnectorDataOperationExecutor = class {
   /**
    * Updates an existing record in the specified table
    */
-  async updateRecordAsync(tableName, id, data) {
+  async updateRecordAsync(tableName, id, data, _partitionId) {
     try {
       const { dataClient, connectionReference } = await this._getClientsAndConnection(tableName);
       const requestUrl = await this._buildTableUrl(tableName, connectionReference, `/${id}`);
@@ -1108,19 +1108,19 @@ var ConnectorDataOperationExecutor = class {
   /**
    * Uploads binary data to a file column in the specified table
    */
-  async uploadFileToRecord(tableName, id, columnName, fileName, data) {
+  async uploadFileToRecord(tableName, id, columnName, fileName, data, _partitionId) {
     return createErrorResponse(new Error(`uploadFileToRecord is not implemented for connector data sources, ${tableName}, ${columnName}, ${fileName}, ${id}, ${JSON.stringify(data)}`), DataOperationErrorMessages.UploadFailed);
   }
   /**
    * Downloads binary data from a file column — not supported for connector data sources
    */
-  async downloadFileFromRecord(tableName, id, columnName) {
+  async downloadFileFromRecord(tableName, id, columnName, _partitionId) {
     return createErrorResponse(new Error(`downloadFileFromRecord is not implemented for connector data sources, ${tableName}, ${columnName}, ${id}`), DataOperationErrorMessages.DownloadFailed);
   }
   /**
    * Deletes a file or image from a column — not supported for connector data sources
    */
-  async deleteFileOrImageFromRecord(tableName, id, columnName) {
+  async deleteFileOrImageFromRecord(tableName, id, columnName, _partitionId) {
     return createErrorResponse(new Error(`deleteFileOrImageFromRecord is not implemented for connector data sources, ${tableName}, ${id}, ${columnName}`), DataOperationErrorMessages.DeleteFileOrImageFailed);
   }
   /**
@@ -1132,7 +1132,7 @@ var ConnectorDataOperationExecutor = class {
   /**
    * Deletes a record from the specified table
    */
-  async deleteRecordAsync(tableName, id) {
+  async deleteRecordAsync(tableName, id, _partitionId) {
     try {
       const { dataClient, connectionReference } = await this._getClientsAndConnection(tableName);
       const requestUrl = await this._buildTableUrl(tableName, connectionReference, `/${id}`);
@@ -1638,7 +1638,12 @@ var DataverseDataOperationExecutor = class {
    * @returns Promise resolving to operation result
    */
   async createRecordAsync(tableName, data) {
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName), async (dataClient, requestUrl, dataSourceInfo) => {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => {
+      if (typeof data === "object" && data !== null && "partitionid" in data && data.partitionid !== void 0) {
+        this._validatePartitionId(data.partitionid);
+      }
+      return this._getDataverseRequestUrl(dataSourceInfo, tblName);
+    }, async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.createDataAsync(
         requestUrl,
         DataSources.Dataverse,
@@ -1666,8 +1671,8 @@ var DataverseDataOperationExecutor = class {
    * @param data - The updated record data
    * @returns Promise resolving to operation result
    */
-  async updateRecordAsync(tableName, id, data) {
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `(${id})`), async (dataClient, requestUrl, dataSourceInfo) => {
+  async updateRecordAsync(tableName, id, data, partitionId) {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, this._getRecordIdentifier(dataSourceInfo, id, partitionId)), async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.updateDataAsync(requestUrl, DataSources.Dataverse, tableName, data, {
         operationName: DataverseOperationName.UpdateRecord,
         datasetName: dataSourceInfo.datasetName,
@@ -1679,7 +1684,7 @@ var DataverseDataOperationExecutor = class {
         error: dataverseResponse.error
       };
       return returnValue;
-    }, DataOperationErrorMessages.UpdateFailed);
+    }, DataOperationErrorMessages.UpdateFailed, partitionId !== void 0);
   }
   /**
    * Uploads a record with binary data to Dataverse
@@ -1690,8 +1695,8 @@ var DataverseDataOperationExecutor = class {
    * @param data - The binary data to upload
    * @returns Promise resolving to operation result
    */
-  async uploadFileToRecord(tableName, id, columnName, fileName, data) {
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `(${id})/${columnName}`), async (dataClient, requestUrl, dataSourceInfo) => {
+  async uploadFileToRecord(tableName, id, columnName, fileName, data, partitionId) {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `${this._getRecordIdentifier(dataSourceInfo, id, partitionId)}/${columnName}`), async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.uploadDataAsync(requestUrl, DataSources.Dataverse, tableName, data, {
         operationName: DataverseOperationName.UploadRecord,
         datasetName: dataSourceInfo.datasetName,
@@ -1704,7 +1709,7 @@ var DataverseDataOperationExecutor = class {
         error: dataverseResponse.error
       };
       return returnValue;
-    }, DataOperationErrorMessages.UploadFailed);
+    }, DataOperationErrorMessages.UploadFailed, partitionId !== void 0);
   }
   /**
    * Downloads binary data from a file column in Dataverse
@@ -1713,8 +1718,8 @@ var DataverseDataOperationExecutor = class {
    * @param columnName - The name of the file column
    * @returns Promise resolving to operation result with file contents as binary data (Uint8Array)
    */
-  async downloadFileFromRecord(tableName, id, columnName) {
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `(${id})/${columnName}/$value`), async (dataClient, requestUrl, dataSourceInfo) => {
+  async downloadFileFromRecord(tableName, id, columnName, partitionId) {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `${this._getRecordIdentifier(dataSourceInfo, id, partitionId)}/${columnName}/$value`), async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.retrieveDataAsync(requestUrl, DataSources.Dataverse, tableName, HttpMethod.GET, { Accept: "application/octet-stream" }, void 0, {
         operationName: DataverseOperationName.DownloadRecord,
         datasetName: dataSourceInfo.datasetName,
@@ -1728,7 +1733,7 @@ var DataverseDataOperationExecutor = class {
         fileName: dataverseResponse.fileName
       };
       return returnValue;
-    }, DataOperationErrorMessages.DownloadFailed);
+    }, DataOperationErrorMessages.DownloadFailed, partitionId !== void 0);
   }
   /**
    * Downloads an image from a Dataverse image column via the Web API $value endpoint.
@@ -1737,8 +1742,7 @@ var DataverseDataOperationExecutor = class {
    * @param columnName - The name of the image column.
    */
   async downloadImageFromRecord(tableName, recordId, columnName, fullSize = false) {
-    const urlSuffix = `(${recordId})/${columnName}/$value${fullSize ? "?size=full" : ""}`;
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, urlSuffix), async (dataClient, requestUrl, dataSourceInfo) => {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `${this._getRecordIdentifier(dataSourceInfo, recordId)}/${columnName}/$value${fullSize ? "?size=full" : ""}`), async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.retrieveDataAsync(requestUrl, DataSources.Dataverse, tableName, HttpMethod.GET, { Accept: "application/octet-stream" }, void 0, {
         operationName: DataverseOperationName.DownloadRecord,
         datasetName: dataSourceInfo.datasetName,
@@ -1759,8 +1763,8 @@ var DataverseDataOperationExecutor = class {
    * @param id - The record identifier
    * @returns Promise resolving to operation result
    */
-  async deleteRecordAsync(tableName, id) {
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `(${id})`), async (dataClient, requestUrl, dataSourceInfo) => {
+  async deleteRecordAsync(tableName, id, partitionId) {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, this._getRecordIdentifier(dataSourceInfo, id, partitionId)), async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.deleteDataAsync(requestUrl, DataSources.Dataverse, tableName, {
         operationName: DataverseOperationName.DeleteRecord,
         datasetName: dataSourceInfo.datasetName,
@@ -1772,7 +1776,7 @@ var DataverseDataOperationExecutor = class {
         error: dataverseResponse.error
       };
       return returnValue;
-    }, DataOperationErrorMessages.DeleteFailed);
+    }, DataOperationErrorMessages.DeleteFailed, partitionId !== void 0);
   }
   /**
    * Deletes the file or image data stored in a file/image column of an existing record.
@@ -1782,8 +1786,8 @@ var DataverseDataOperationExecutor = class {
    * @param recordId - The identifier of the record.
    * @param columnName - The name of the file or image column whose data should be deleted.
    */
-  async deleteFileOrImageFromRecord(tableName, recordId, columnName) {
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `(${recordId})/${columnName}`), async (dataClient, requestUrl, dataSourceInfo) => {
+  async deleteFileOrImageFromRecord(tableName, recordId, columnName, partitionId) {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `${this._getRecordIdentifier(dataSourceInfo, recordId, partitionId)}/${columnName}`), async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.deleteDataAsync(requestUrl, DataSources.Dataverse, tableName, {
         operationName: DataverseOperationName.DeleteFileOrImageRecord,
         datasetName: dataSourceInfo.datasetName,
@@ -1794,7 +1798,7 @@ var DataverseDataOperationExecutor = class {
         data: dataverseResponse.data,
         error: dataverseResponse.error
       };
-    }, DataOperationErrorMessages.DeleteFileOrImageFailed);
+    }, DataOperationErrorMessages.DeleteFileOrImageFailed, partitionId !== void 0);
   }
   /**
    * Retrieves a single record from Dataverse
@@ -1804,10 +1808,10 @@ var DataverseDataOperationExecutor = class {
    * @returns Promise resolving to operation result
    */
   async retrieveRecordAsync(tableName, id, options) {
-    const { maxPageSize = 500, ...rest } = options || {};
+    const { maxPageSize = 500, partitionId, ...rest } = options || {};
     const optionsString = convertOptionsToQueryString(rest);
     const headers = { Prefer: `odata.maxpagesize=${maxPageSize},odata.include-annotations=*` };
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `(${id})${optionsString}`), async (dataClient, requestUrl, dataSourceInfo) => {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, `${this._getRecordIdentifier(dataSourceInfo, id, partitionId)}${optionsString}`), async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.retrieveDataAsync(
         requestUrl,
         DataSources.Dataverse,
@@ -1828,7 +1832,7 @@ var DataverseDataOperationExecutor = class {
         error: dataverseResponse.error
       };
       return returnValue;
-    }, DataOperationErrorMessages.RetrieveFailed);
+    }, DataOperationErrorMessages.RetrieveFailed, partitionId !== void 0);
   }
   /**
    * Retrieves multiple records from Dataverse
@@ -1838,10 +1842,17 @@ var DataverseDataOperationExecutor = class {
    * @returns Promise resolving to operation result
    */
   async retrieveMultipleRecordsAsync(tableName, options) {
-    const { maxPageSize = 500, ...rest } = options || {};
-    const optionsString = convertOptionsToQueryString(rest);
+    const { maxPageSize = 500, partitionId, ...rest } = options || {};
     const headers = { Prefer: `odata.maxpagesize=${maxPageSize},odata.include-annotations=*` };
-    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => this._getDataverseRequestUrl(dataSourceInfo, tblName, optionsString), async (dataClient, requestUrl, dataSourceInfo) => {
+    return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => {
+      if (partitionId !== void 0) {
+        this._validatePartitionId(partitionId);
+      }
+      const partitionFilter = partitionId === void 0 ? rest.filter : `partitionid eq @partitionId${rest.filter ? ` and (${rest.filter})` : ""}`;
+      const optionsString = convertOptionsToQueryString({ ...rest, filter: partitionFilter });
+      const partitionAlias = partitionId === void 0 ? "" : `${optionsString ? "&" : "?"}@partitionId=${encodeURIComponent(toODataLiteral(partitionId, "string"))}`;
+      return this._getDataverseRequestUrl(dataSourceInfo, tblName, `${optionsString}${partitionAlias}`);
+    }, async (dataClient, requestUrl, dataSourceInfo) => {
       const dataverseResponse = await dataClient.retrieveDataAsync(
         requestUrl,
         DataSources.Dataverse,
@@ -2108,10 +2119,10 @@ var DataverseDataOperationExecutor = class {
    * Template method for connector-style CRUD operations to reduce duplication.
    * Handles client, dataSourceInfo, requestUrl, and error handling.
    */
-  async _executeNativeDataverseOperation(tableName, buildUrl, operation, errorMessage) {
+  async _executeNativeDataverseOperation(tableName, buildUrl, operation, errorMessage, includePrimaryKey = false) {
     try {
       const dataClient = await this._getDataClient();
-      const dataSourceInfo = await this._getDataverseDataSourceInfo(tableName);
+      const dataSourceInfo = await this._getDataverseDataSourceInfo(tableName, includePrimaryKey);
       const requestUrl = buildUrl(dataSourceInfo, tableName);
       return operation(dataClient, requestUrl, dataSourceInfo);
     } catch (error) {
@@ -2121,8 +2132,9 @@ var DataverseDataOperationExecutor = class {
   /**
    * Helper to get the Dataverse datasourceinfo from databaseReferences
    */
-  async _getDataverseDataSourceInfo(tableName) {
+  async _getDataverseDataSourceInfo(tableName, includePrimaryKey = false) {
     let dbRefs;
+    const primaryKey = includePrimaryKey ? (await this._dataSourceService.getDataSource(tableName)).primaryKey : void 0;
     try {
       dbRefs = await this.getDatabaseReferences();
     } catch (error) {
@@ -2146,6 +2158,7 @@ var DataverseDataOperationExecutor = class {
           logicalName: ds?.logicalName,
           isHidden: ds?.isHidden,
           tableId: ds?.logicalName,
+          primaryKey,
           apis: {}
         };
       }
@@ -2186,6 +2199,27 @@ var DataverseDataOperationExecutor = class {
   _getDataverseRequestUrl(dataSourceInfo, tableName, urlPath = "") {
     const baseUrl = this._getInstanceUrl(dataSourceInfo);
     return `${baseUrl}api/data/v9.0/${tableName}${urlPath}`;
+  }
+  _getRecordIdentifier(dataSourceInfo, id, partitionId) {
+    if (partitionId === void 0) {
+      return `(${id})`;
+    }
+    if (!dataSourceInfo.primaryKey) {
+      throw new PowerDataRuntimeError(ErrorCodes.DataClientInitFailed, "No primary key found for partitioned Dataverse operation.");
+    }
+    this._validatePartitionId(partitionId);
+    return `(${dataSourceInfo.primaryKey}=${toODataLiteral(id, "guid")},partitionid=${encodeURIComponent(toODataLiteral(partitionId, "string"))})`;
+  }
+  _validatePartitionId(partitionId) {
+    if (typeof partitionId !== "string") {
+      throw new PowerDataRuntimeError(ErrorCodes.InvalidParameterValue, "Dataverse partition IDs must be strings.");
+    }
+    if (new TextEncoder().encode(partitionId).length > MAX_PARTITION_ID_BYTES) {
+      throw new PowerDataRuntimeError(ErrorCodes.InvalidParameterValue, `Dataverse partition IDs cannot exceed ${MAX_PARTITION_ID_BYTES} UTF-8 bytes.`);
+    }
+    if (UNSUPPORTED_PARTITION_ID_CHARACTERS.test(partitionId)) {
+      throw new PowerDataRuntimeError(ErrorCodes.InvalidParameterValue, "Dataverse partition IDs cannot contain /, <, >, *, %, &, :, \\, ?, or +.");
+    }
   }
   /**
    * Constructs GET request URL for fetching metadata using options object.
@@ -2252,6 +2286,8 @@ function deriveImageFileName(columnName, data) {
   return `${columnName}.${ext}`;
 }
 var GUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+var MAX_PARTITION_ID_BYTES = 1024;
+var UNSUPPORTED_PARTITION_ID_CHARACTERS = /[/<>*%&:\\?+]/;
 var ODATA_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 var ODATA_DATETIMEOFFSET_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,7})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 var BASE64_REGEX = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
@@ -2535,6 +2571,7 @@ var RuntimeDataClient = class _RuntimeDataClient {
         method: HttpMethod.PATCH,
         apiId,
         tableName,
+        ...apiId === DataSources.Dataverse ? { headers: { "If-Match": "*" } } : {},
         body: JSON.stringify(body)
       };
       context2 = this._ensureContext(context2, "runtimeDataClient.updateDataAsync");
@@ -2723,6 +2760,7 @@ var RuntimeDataClient = class _RuntimeDataClient {
           headers: {
             Accept: "application/json",
             ...preferHeader ? { Prefer: preferHeader } : {},
+            ...config.headers?.["If-Match"] ? { "If-Match": config.headers["If-Match"] } : {},
             ...config.method === HttpMethod.POST || config.method === HttpMethod.PATCH ? { "Content-Type": "application/json" } : {}
           },
           batchId
@@ -2730,6 +2768,11 @@ var RuntimeDataClient = class _RuntimeDataClient {
       }
     }
     if (config.headers) {
+      if (config.apiId === DataSources.Dataverse && !isFileUpload && !context2?.skipBatch && config.headers["If-Match"]) {
+        const outerHeaders = { ...config.headers };
+        delete outerHeaders["If-Match"];
+        return { ...baseHeaders, ...outerHeaders };
+      }
       return { ...baseHeaders, ...config.headers };
     }
     return baseHeaders;
@@ -3264,24 +3307,24 @@ async function createRecordAsync(dataSourcesInfo, tableName, record) {
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
-async function deleteFileOrImageFromRecord(dataSourcesInfo, tableName, recordId, columnName) {
-  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.deleteFileOrImageFromRecord(tableName, recordId, columnName);
+async function deleteFileOrImageFromRecord(dataSourcesInfo, tableName, recordId, columnName, partitionId) {
+  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.deleteFileOrImageFromRecord(tableName, recordId, columnName, partitionId);
 }
 
 // node_modules/@microsoft/power-apps/dist/internal/data/core/api/deleteRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
-async function deleteRecordAsync(dataSourcesInfo, tableName, recordId) {
-  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.deleteRecordAsync(tableName, recordId);
+async function deleteRecordAsync(dataSourcesInfo, tableName, recordId, partitionId) {
+  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.deleteRecordAsync(tableName, recordId, partitionId);
 }
 
 // node_modules/@microsoft/power-apps/dist/internal/data/core/api/downloadFileFromRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
-async function downloadFileFromRecord(dataSourcesInfo, tableName, recordId, columnName) {
-  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.downloadFileFromRecord(tableName, recordId, columnName);
+async function downloadFileFromRecord(dataSourcesInfo, tableName, recordId, columnName, partitionId) {
+  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.downloadFileFromRecord(tableName, recordId, columnName, partitionId);
 }
 
 // node_modules/@microsoft/power-apps/dist/internal/data/core/api/downloadImageFromRecord.js
@@ -3320,16 +3363,16 @@ async function retrieveRecordAsync(dataSourcesInfo, tableName, recordId, options
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
-async function updateRecordAsync(dataSourcesInfo, tableName, recordId, changes) {
-  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.updateRecordAsync(tableName, recordId, changes);
+async function updateRecordAsync(dataSourcesInfo, tableName, recordId, changes, partitionId) {
+  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.updateRecordAsync(tableName, recordId, changes, partitionId);
 }
 
 // node_modules/@microsoft/power-apps/dist/internal/data/core/api/uploadRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
-async function uploadFileToRecord(dataSourcesInfo, tableName, recordId, columnName, fileName, data) {
-  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.uploadFileToRecord(tableName, recordId, columnName, fileName, data);
+async function uploadFileToRecord(dataSourcesInfo, tableName, recordId, columnName, fileName, data, partitionId) {
+  return await (await getPowerSdkInstance(dataSourcesInfo)).Data.uploadFileToRecord(tableName, recordId, columnName, fileName, data, partitionId);
 }
 
 // node_modules/@microsoft/power-apps/dist/data/powerAppsData.js
@@ -3348,8 +3391,8 @@ function getClient(dataSourcesInfo) {
     createRecordAsync: (tableName, record) => {
       return createRecordAsync(dataSourcesInfo, tableName, record);
     },
-    deleteRecordAsync: (tableName, recordId) => {
-      return deleteRecordAsync(dataSourcesInfo, tableName, recordId);
+    deleteRecordAsync: (tableName, recordId, partitionId) => {
+      return deleteRecordAsync(dataSourcesInfo, tableName, recordId, partitionId);
     },
     executeAsync: (operation) => {
       return executeAsync(dataSourcesInfo, operation);
@@ -3360,20 +3403,20 @@ function getClient(dataSourcesInfo) {
     retrieveRecordAsync: (tableName, recordId, options) => {
       return retrieveRecordAsync(dataSourcesInfo, tableName, recordId, options);
     },
-    updateRecordAsync: (tableName, recordId, changes) => {
-      return updateRecordAsync(dataSourcesInfo, tableName, recordId, changes);
+    updateRecordAsync: (tableName, recordId, changes, partitionId) => {
+      return updateRecordAsync(dataSourcesInfo, tableName, recordId, changes, partitionId);
     },
-    uploadFileToRecord: (tableName, recordId, columnName, fileName, data) => {
-      return uploadFileToRecord(dataSourcesInfo, tableName, recordId, columnName, fileName, data);
+    uploadFileToRecord: (tableName, recordId, columnName, fileName, data, partitionId) => {
+      return uploadFileToRecord(dataSourcesInfo, tableName, recordId, columnName, fileName, data, partitionId);
     },
-    downloadFileFromRecord: (tableName, recordId, columnName) => {
-      return downloadFileFromRecord(dataSourcesInfo, tableName, recordId, columnName);
+    downloadFileFromRecord: (tableName, recordId, columnName, partitionId) => {
+      return downloadFileFromRecord(dataSourcesInfo, tableName, recordId, columnName, partitionId);
     },
     downloadImageFromRecord: (tableName, recordId, columnName, fullSize) => {
       return downloadImageFromRecord(dataSourcesInfo, tableName, recordId, columnName, fullSize);
     },
-    deleteFileOrImageFromRecord: (tableName, recordId, columnName) => {
-      return deleteFileOrImageFromRecord(dataSourcesInfo, tableName, recordId, columnName);
+    deleteFileOrImageFromRecord: (tableName, recordId, columnName, partitionId) => {
+      return deleteFileOrImageFromRecord(dataSourcesInfo, tableName, recordId, columnName, partitionId);
     }
   };
 }
@@ -3399,14 +3442,14 @@ var MockDataOperationExecutor = class {
       data: null
     };
   }
-  async updateRecordAsync(_tableName, _id, _data) {
+  async updateRecordAsync(_tableName, _id, _data, _partitionId) {
     return {
       success: false,
       error: { message: "updateRecordAsync is not supported by MockDataOperationExecutor" },
       data: null
     };
   }
-  async uploadFileToRecord(tableName, id, columnName, fileName, data) {
+  async uploadFileToRecord(tableName, id, columnName, fileName, data, _partitionId) {
     return {
       success: false,
       error: {
@@ -3415,7 +3458,7 @@ var MockDataOperationExecutor = class {
       data: void 0
     };
   }
-  async downloadFileFromRecord(tableName, id, columnName) {
+  async downloadFileFromRecord(tableName, id, columnName, _partitionId) {
     return {
       success: false,
       error: {
@@ -3424,7 +3467,7 @@ var MockDataOperationExecutor = class {
       data: new Uint8Array(0)
     };
   }
-  async deleteFileOrImageFromRecord(_tableName, _recordId, _columnName) {
+  async deleteFileOrImageFromRecord(_tableName, _recordId, _columnName, _partitionId) {
     return {
       success: false,
       error: {
@@ -3442,7 +3485,7 @@ var MockDataOperationExecutor = class {
       data: new Uint8Array(0)
     };
   }
-  async deleteRecordAsync(_tableName, _id) {
+  async deleteRecordAsync(_tableName, _id, _partitionId) {
     return {
       success: false,
       error: { message: "deleteRecordAsync is not supported by MockDataOperationExecutor" },
