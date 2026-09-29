@@ -1,24 +1,29 @@
 ---
 name: environment-variables
-description: "Use when: wiring Dataverse environment variables into a Power Apps Code App, asking for schema names, updating power.config.json table references, or reading values with getEnvironmentVariable from codeapp.js."
+description: "Use when creating a JSON Dataverse environment variable with CAP CLI, wiring environment variables into a Power Apps Code App, updating power.config.json data sources, or reading values with getEnvironmentVariable from codeapp.js."
 ---
 
 # Environment Variables Guide
 
-> If there is a tool to create the environment variables, use it to create the definition and value. If not, ask the user for the schema name of the environment variable and add it to the app. All environment variable code should be in the config.js file.
+Use `CAP environment-variable` to create a JSON definition and current value. Keep app-side environment variable reads and parsing in `config.js`.
 
 ## Workflow
 
-1. Ask the user for the exact schema names that already exist in the maker portal.
-2. Read `power.config.json` before editing it.
-3. Add the two Dataverse tables used by environment variables.
-4. Wire `getEnvironmentVariable(...)` into the app startup code.
-5. Check `dist/config/` for any files with environment variable schemas, values, or examples.
-6. Use the config.js file to get the values and parse them before use. This should allow environment variables and hard-coded values to be used interchangeably.
+1. Read the target project's `power.config.json`, existing `dist/config/` artifacts, and app configuration. Confirm the environment with `CAP environment --info`; do not change environments silently.
+2. For an existing variable, obtain its exact schema name and reuse it; do not run the create command again. For a new variable, confirm the publisher prefix, display name, JSON object value, and target environment before creating it. Do not invent names or values.
+3. From a fresh local VS Code terminal in the target project folder, run `CAP environment-variable --help` and create the approved definition and current value:
+
+  ```powershell
+  CAP environment-variable --name 'SharePoint Site' --publisher-prefix 'wd' --value '{"SiteUrl":"https://contoso.sharepoint.com/sites/demo"}' --environment $environmentId
+  ```
+
+  Replace the example values with approved ones. Quote JSON as a single PowerShell argument; never put credentials or secrets in command arguments or chat. The command accepts a JSON **object**, not a string or array, and creates both a Dataverse definition and current value. It writes an inferred schema to `dist/config/<schemaName>.environmentVar.schema.json`; it does not register the two Dataverse tables in the app. Creation is not transactional: if it fails, inspect Dataverse and the artifact before retrying to avoid duplicates.
+4. Check the command's exit status and reported schema name and artifact. Add the two environment-variable Dataverse data sources to `power.config.json` if missing, preserving other entries, and register both with the helper when needed.
+5. Read and parse values in `config.js` before use. Use an existing hard-coded fallback only when the app's requirements allow one; do not silently mask a missing required value.
 
 ## power.config.json
 
-Add both tables under `databaseReferences.default.cds.dataSources`.
+Add both tables under `databaseReferences.default.cds.dataSources` without replacing other data sources. The `CAP environment-variable` creation command does not do this app-side registration.
 
 ```json
 {
@@ -67,7 +72,7 @@ initDataSources({
 If the app does not use `initDataSources(...)`, register both tables before the first `getEnvironmentVariable(...)` call.
 
 ## Value Formats
-A single object type environment variable should be used, using the type: 100000003
+Create a single JSON object variable with `CAP environment-variable` (Dataverse type 100000003). Use the exact schema name reported by the command or supplied for an existing variable:
 
 ```js
 const sSiteJson = await getEnvironmentVariable('wd_sharepointsite');
@@ -77,7 +82,8 @@ const sSiteUrl = oSite.SiteUrl;
 
 ## Summary Rules
 
-- Ask for schema name; do not invent them, and inform the user it should be a single object type variable.
+- Confirm the schema name for an existing variable; for a new one confirm the name, publisher prefix, object value, and environment before running CAP CLI.
+- Do not claim that the schema artifact is app registration; check both Dataverse tables are in `power.config.json` and helper registration.
 - Keep the env-var tables in the same Dataverse table setup as the rest of the app.
 - Import `getEnvironmentVariable(...)` from `./codeapp.js`.
 - Parse Data Source values before using them.
@@ -87,3 +93,4 @@ const sSiteUrl = oSite.SiteUrl;
 - `Data source not found ... environmentvariabledefinitions`: the two Dataverse tables are missing from `power.config.json` or the helper registration.
 - `Environment variable not found: xyz`: the schema name is wrong or missing in Dataverse.
 - Empty string: neither a current value nor a default value exists.
+- Creation fails after the definition is created: inspect for a partial definition/current value before retrying; the command is not an upsert.
