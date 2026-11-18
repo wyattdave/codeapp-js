@@ -1,9 +1,10 @@
 {
   "name": "codeapp-js",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "private": false,
   "description": "JavaScript library with samples and starter app for Power Apps Code Apps.",
   "scripts": {
+    "test": "node scripts/verify-power-apps-data.mjs",
     "start": "node scripts/dev-server.js --root . --port 4173",
     "start:codeapp": "node scripts/dev-server.js --root codeApp/dist --port 4173 --open /"
   },

@@ -2,6 +2,8 @@
 
 JavaScript library, starter app, and sample apps for building Power Apps Code Apps with standard web technologies.
 
+Current release: **2.4.0**, bundling Microsoft Power Apps SDK **1.6.0**.
+
 The repository is the primary source of truth for the project. The public site at [codeappjs.com](https://codeappjs.com) is useful for background and additional docs, but this repo reflects the latest files, examples, and starter assets.
 
 ## What this repo includes
@@ -47,6 +49,19 @@ The default starter app is in `codeApp/`.
 - `codeApp/dist/codeapp.js`: helper runtime used by samples and generated apps
 - `codeApp/dist/power-apps-data.js`: Power Apps data runtime bundle
 - `codeApp/dist/connectors/`: generated connector support files
+
+### Power Apps SDK compatibility
+
+`codeApp/dist/power-apps-data.js` bundles `@microsoft/power-apps` **1.6.0** with no runtime dependencies. Existing exports, client methods, `callActionAsync`, merged data-source registrations, and host bridge timeouts are retained. Passing `null` as list options remains supported.
+
+This update adds:
+
+- `client.retrieveSavedQueryAsync(tableName, savedQueryId, { maxPageSize, nextLink })` for Dataverse system views. Pass the returned `nextLink` unchanged to fetch the next page; it must target the same environment and table. Saved queries are not supported by connectors or the mock executor.
+- `expand` (an array of OData expressions) and `apply` (an OData string) query options.
+- Connector table and SQL stored-procedure URL fixes for runtime URLs ending in `/`.
+- The optional host-provided `context.user.systemUserId` field. Older hosts may omit it.
+
+Run `npm test` to check the standalone bundle's compatibility and new capabilities without installing dependencies. Tests use a simulated host; validate reads, connector calls, and saved queries in a real Power Apps host before deploying. The self-contained SDK copies in historical examples are unchanged; use the starter bundle for this update.
 
 ## Deploying a code app
 
