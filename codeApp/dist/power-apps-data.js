@@ -1,5 +1,5 @@
 /* power-apps-data.js - Standalone Power Apps SDK for Code Apps
-   Bundled from @microsoft/power-apps v1.4.0, updated with codeApps v2.3.0 
+   Bundled from @microsoft/power-apps v1.6.0
    Zero runtime dependencies; backward-compatible helpers retained. */
 
 // node_modules/@microsoft/power-apps/dist/internal/plugins/DefaultPowerAppsBridge.js
@@ -879,6 +879,9 @@ var DefaultDataOperationOrchestrator = class {
       this._validateParams({ tableName });
       const executor = await this._getExecutor(tableName);
       this._validateOptions(options);
+      if (this._isDataverseQuery(options) && executor === this._connectorOperation) {
+        throw new Error("Dataverse queries can only target Dataverse data sources");
+      }
       return await executor.retrieveMultipleRecordsAsync(tableName, options);
     } catch (error) {
       return createErrorResponse(error, "Retrieve multiple records operation failed");
@@ -973,6 +976,20 @@ var DefaultDataOperationOrchestrator = class {
     if (options.count && typeof options.count !== "boolean") {
       throw new Error(`${DataOperationErrorMessages.InvalidOperationParameters}: count must be a boolean`);
     }
+    if (options.expand !== void 0) {
+      if (!Array.isArray(options.expand)) {
+        throw new Error(`${DataOperationErrorMessages.InvalidOperationParameters}: expand must be an array of strings`);
+      }
+      if (options.expand.some((value) => typeof value !== "string" || value.trim() === "")) {
+        throw new Error(`${DataOperationErrorMessages.InvalidOperationParameters}: expand must contain only non-empty strings`);
+      }
+    }
+    if (options.apply !== void 0 && typeof options.apply !== "string") {
+      throw new Error(`${DataOperationErrorMessages.InvalidOperationParameters}: apply must be a string`);
+    }
+  }
+  _isDataverseQuery(options) {
+    return options !== void 0 && ("savedQuery" in options || "nextLink" in options);
   }
 };
 
@@ -1011,6 +1028,9 @@ function extractDataverseUrlParts(url) {
   const encodedPath = pathMatch ? strictEncode(pathMatch[1]) : "";
   return { baseUrl, encodedPath };
 }
+function isGuidPermissive(value) {
+  return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value);
+}
 
 // node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/shared/stringQueryOptions.js
 /*!
@@ -1042,6 +1062,15 @@ function convertOptionsToQueryString(options) {
   }
   if (options.skipToken && options.skipToken.trim() !== "") {
     parts.push(`$skiptoken=${encodeURIComponent(options.skipToken.trim())}`);
+  }
+  if (options.expand && options.expand.length > 0) {
+    parts.push(`$expand=${encodeURIComponent(options.expand.map((value) => value.trim()).join(","))}`);
+  }
+  if (options.apply && options.apply.trim() !== "") {
+    parts.push(`$apply=${encodeURIComponent(options.apply.trim()).replace(/%20/g, "+")}`);
+  }
+  if (options.savedQuery !== void 0) {
+    parts.push(`savedQuery=${encodeURIComponent(options.savedQuery.trim())}`);
   }
   return parts.length ? `?${parts.join("&")}` : "";
 }
@@ -1454,7 +1483,7 @@ var ConnectorDataOperationExecutor = class {
    */
   _buildSharedSqlOperationUrl(config, path) {
     const version = config.version ? `/${config.version}/` : "/";
-    return `${config.runtimeUrl}/${config.connectionName}${version}datasets/${config.datasetName}/procedures${path}`;
+    return this._joinRuntimeUrl(config.runtimeUrl, `${config.connectionName}${version}datasets/${config.datasetName}/procedures${path}`);
   }
   /**
    * Builds the URL for standard operations
@@ -1608,9 +1637,9 @@ var ConnectorDataOperationExecutor = class {
     const apiVersion = urlBuilder.version ? `/${urlBuilder.version}/` : "/";
     const encodedOptions = encodeOptions && options ? options.charAt(0) + encodeURIComponent(options.slice(1)) : options;
     if (urlBuilder.datasetName) {
-      return `${urlBuilder.runtimeUrl}/${urlBuilder.connectionName}${apiVersion}datasets/${urlBuilder.datasetName}/tables/${urlBuilder.tableId}/items${encodedOptions}`;
+      return this._joinRuntimeUrl(urlBuilder.runtimeUrl, `${urlBuilder.connectionName}${apiVersion}datasets/${urlBuilder.datasetName}/tables/${urlBuilder.tableId}/items${encodedOptions}`);
     }
-    return `${urlBuilder.runtimeUrl}/${urlBuilder.connectionName}/tables/${urlBuilder.tableId}/items${encodedOptions}`;
+    return this._joinRuntimeUrl(urlBuilder.runtimeUrl, `${urlBuilder.connectionName}/tables/${urlBuilder.tableId}/items${encodedOptions}`);
   }
 };
 
@@ -1842,9 +1871,12 @@ var DataverseDataOperationExecutor = class {
    * @returns Promise resolving to operation result
    */
   async retrieveMultipleRecordsAsync(tableName, options) {
-    const { maxPageSize = 500, partitionId, ...rest } = options || {};
+    const { maxPageSize = 500, partitionId, nextLink, ...rest } = options || {};
     const headers = { Prefer: `odata.maxpagesize=${maxPageSize},odata.include-annotations=*` };
     return this._executeNativeDataverseOperation(tableName, (dataSourceInfo, tblName) => {
+      if (nextLink !== void 0) {
+        return this._validateNextLink(dataSourceInfo, tblName, nextLink);
+      }
       if (partitionId !== void 0) {
         this._validatePartitionId(partitionId);
       }
@@ -1871,6 +1903,7 @@ var DataverseDataOperationExecutor = class {
         success: dataverseResponse.success,
         data: dataverseResponse?.data?.value || [],
         skipToken: extractSkipToken(dataverseResponse?.data?.[ODATA_NEXT_LINK]),
+        nextLink: dataverseResponse?.data?.[ODATA_NEXT_LINK],
         // Only surface the total count when it was explicitly requested via
         // options.count, matching the IOperationResult.count contract.
         count: options?.count ? dataverseResponse?.data?.[ODATA_COUNT] ?? dataverseResponse?.data?.[CRM_TOTAL_RECORD_COUNT] : void 0,
@@ -2200,6 +2233,19 @@ var DataverseDataOperationExecutor = class {
     const baseUrl = this._getInstanceUrl(dataSourceInfo);
     return `${baseUrl}api/data/v9.0/${tableName}${urlPath}`;
   }
+  _validateNextLink(dataSourceInfo, tableName, nextLink) {
+    const expectedUrl = new URL(this._getDataverseRequestUrl(dataSourceInfo, tableName));
+    let continuationUrl;
+    try {
+      continuationUrl = new URL(nextLink);
+    } catch {
+      throw new PowerDataRuntimeError(ErrorCodes.InvalidParameterValue, "Dataverse nextLink must be an absolute URL.");
+    }
+    if (continuationUrl.origin !== expectedUrl.origin || continuationUrl.pathname !== expectedUrl.pathname) {
+      throw new PowerDataRuntimeError(ErrorCodes.InvalidParameterValue, "Dataverse nextLink must target the requested table in the current environment.");
+    }
+    return nextLink;
+  }
   _getRecordIdentifier(dataSourceInfo, id, partitionId) {
     if (partitionId === void 0) {
       return `(${id})`;
@@ -2285,7 +2331,6 @@ function deriveImageFileName(columnName, data) {
   const ext = data ? sniffImageExtension(data) : "png";
   return `${columnName}.${ext}`;
 }
-var GUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 var MAX_PARTITION_ID_BYTES = 1024;
 var UNSUPPORTED_PARTITION_ID_CHARACTERS = /[/<>*%&:\\?+]/;
 var ODATA_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -2313,7 +2358,7 @@ function toODataLiteral(value, type, format) {
   }
   if (type === "guid" || format === "guid" || format === "uuid") {
     const guid = String(value);
-    if (!GUID_REGEX.test(guid)) {
+    if (!isGuidPermissive(guid)) {
       throw new PowerDataRuntimeError(ErrorCodes.InvalidParameterValue, `Expected a GUID but received '${guid}'.`);
     }
     return guid;
@@ -3351,6 +3396,29 @@ async function retrieveMultipleRecordsAsync(dataSourcesInfo, tableName, options)
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.retrieveMultipleRecordsAsync(tableName, options);
 }
 
+// node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveDataverseQuery.js
+/*!
+ * Copyright (C) Microsoft Corporation. All rights reserved.
+ */
+async function retrieveSavedQueryAsync(dataSourcesInfo, tableName, savedQueryId, options) {
+  try {
+    if (typeof savedQueryId !== "string" || savedQueryId.trim() === "") {
+      throw new Error("savedQueryId must be a non-empty string.");
+    }
+    const normalizedSavedQueryId = savedQueryId.trim();
+    if (!isGuidPermissive(normalizedSavedQueryId)) {
+      throw new Error("savedQueryId must be a valid GUID.");
+    }
+    const requestOptions = {
+      ...options,
+      savedQuery: normalizedSavedQueryId
+    };
+    return await retrieveMultipleRecordsAsync(dataSourcesInfo, tableName, requestOptions);
+  } catch (error) {
+    return createErrorResponse(error, "Retrieve saved query operation failed");
+  }
+}
+
 // node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
@@ -3399,6 +3467,9 @@ function getClient(dataSourcesInfo) {
     },
     retrieveMultipleRecordsAsync: (tableName, options) => {
       return retrieveMultipleRecordsAsync(dataSourcesInfo, tableName, options);
+    },
+    retrieveSavedQueryAsync: (tableName, savedQueryId, options) => {
+      return retrieveSavedQueryAsync(dataSourcesInfo, tableName, savedQueryId, options);
     },
     retrieveRecordAsync: (tableName, recordId, options) => {
       return retrieveRecordAsync(dataSourcesInfo, tableName, recordId, options);
@@ -3513,7 +3584,14 @@ var MockDataOperationExecutor = class {
       data: record
     };
   }
-  async retrieveMultipleRecordsAsync(tableName, _options) {
+  async retrieveMultipleRecordsAsync(tableName, options) {
+    if (options && ("savedQuery" in options || "nextLink" in options)) {
+      return {
+        success: false,
+        error: { message: "Dataverse queries are not supported by MockDataOperationExecutor" },
+        data: []
+      };
+    }
     if (!this._dataStore[tableName]) {
       return {
         success: false,
@@ -3813,7 +3891,11 @@ function getClient2(dataSourcesInfo) {
     createRecordAsync: async (...args) => (await prepareClient(dataSourcesInfo)).createRecordAsync(...args),
     deleteRecordAsync: async (...args) => (await prepareClient(dataSourcesInfo)).deleteRecordAsync(...args),
     executeAsync: async (...args) => (await prepareClient(dataSourcesInfo)).executeAsync(...args),
-    retrieveMultipleRecordsAsync: async (...args) => (await prepareClient(dataSourcesInfo)).retrieveMultipleRecordsAsync(...args),
+    retrieveMultipleRecordsAsync: async (...args) => {
+      if (args[1] === null) args[1] = void 0;
+      return (await prepareClient(dataSourcesInfo)).retrieveMultipleRecordsAsync(...args);
+    },
+    retrieveSavedQueryAsync: async (...args) => (await prepareClient(dataSourcesInfo)).retrieveSavedQueryAsync(...args),
     retrieveRecordAsync: async (...args) => (await prepareClient(dataSourcesInfo)).retrieveRecordAsync(...args),
     updateRecordAsync: async (...args) => (await prepareClient(dataSourcesInfo)).updateRecordAsync(...args),
     uploadFileToRecord: async (...args) => (await prepareClient(dataSourcesInfo)).uploadFileToRecord(...args),
