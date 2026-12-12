@@ -2,7 +2,7 @@
 
 JavaScript library, starter app, and sample apps for building Power Apps Code Apps with standard web technologies.
 
-Current release: **2.4.0**, bundling Microsoft Power Apps SDK **1.6.0**.
+Current release: **2.5.0**, bundling Microsoft Power Apps SDK **1.6.1**.
 
 The repository is the primary source of truth for the project. The public site at [codeappjs.com](https://codeappjs.com) is useful for background and additional docs, but this repo reflects the latest files, examples, and starter assets.
 
@@ -52,14 +52,12 @@ The default starter app is in `codeApp/`.
 
 ### Power Apps SDK compatibility
 
-`codeApp/dist/power-apps-data.js` bundles `@microsoft/power-apps` **1.6.0** with no runtime dependencies. Existing exports, client methods, `callActionAsync`, merged data-source registrations, and host bridge timeouts are retained. Passing `null` as list options remains supported.
+`codeApp/dist/power-apps-data.js` bundles `@microsoft/power-apps` **1.6.1** with no runtime dependencies. Existing exports, client methods, `callActionAsync`, merged data-source registrations, and host bridge timeouts are retained. Passing `null` as list options remains supported.
 
-This update adds:
+This release includes:
 
-- `client.retrieveSavedQueryAsync(tableName, savedQueryId, { maxPageSize, nextLink })` for Dataverse system views. Pass the returned `nextLink` unchanged to fetch the next page; it must target the same environment and table. Saved queries are not supported by connectors or the mock executor.
-- `expand` (an array of OData expressions) and `apply` (an OData string) query options.
-- Connector table and SQL stored-procedure URL fixes for runtime URLs ending in `/`.
-- The optional host-provided `context.user.systemUserId` field. Older hosts may omit it.
+- Updated standalone bundle from `@microsoft/power-apps` **1.6.1** with full 1.6.x compatibility (`retrieveSavedQueryAsync`, `expand`/`apply` query options, connector URL fixes, and optional `context.user.systemUserId`).
+- Added the `AI/skills/codeapp-js/SKILL.md` skill mirroring `AI/codeapp.agent.md`, allowing AI coding agents to automatically apply CodeApp JS rules whenever they detect a CodeApp JS project or when requested, without requiring manual selection of the custom agent.
 
 Run `npm test` to check the standalone bundle's compatibility and new capabilities without installing dependencies. Tests use a simulated host; validate reads, connector calls, and saved queries in a real Power Apps host before deploying. The self-contained SDK copies in historical examples are unchanged; use the starter bundle for this update.
 

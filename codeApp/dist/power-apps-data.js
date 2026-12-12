@@ -1,8 +1,8 @@
 /* power-apps-data.js - Standalone Power Apps SDK for Code Apps
-   Bundled from @microsoft/power-apps v1.6.0
+   Bundled from @microsoft/power-apps v1.6.1
    Zero runtime dependencies; backward-compatible helpers retained. */
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/DefaultPowerAppsBridge.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/DefaultPowerAppsBridge.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -88,7 +88,7 @@ var DefaultPowerAppsBridge = class {
   };
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/PluginBridge.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/PluginBridge.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -112,7 +112,7 @@ async function getBridge() {
   return bridgePromise;
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/SendMessageOperation.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/SendMessageOperation.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -131,7 +131,7 @@ var SendMessageOperation = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/CompatibleMessageReceiver.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/CompatibleMessageReceiver.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -207,7 +207,7 @@ var CompatibleMessageReceiver = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/IncompatibleMessageReceiver.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/IncompatibleMessageReceiver.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -221,7 +221,7 @@ var IncompatibleMessageReceiver = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/SendMessage.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/SendMessage.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -248,12 +248,12 @@ var SendMessage = class _SendMessage {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/SendMessage/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/telemetry/LoggerManager.js
+// sdk/node_modules/@microsoft/power-apps/dist/telemetry/LoggerManager.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -280,12 +280,12 @@ async function initializeLogger(logger) {
   }
 }
 
-// node_modules/@microsoft/power-apps/dist/telemetry/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/telemetry/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/app/Config.js
+// sdk/node_modules/@microsoft/power-apps/dist/app/Config.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -295,12 +295,12 @@ function setConfig(config) {
   }
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/plugins/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/plugins/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/app/ContextProvider.js
+// sdk/node_modules/@microsoft/power-apps/dist/app/ContextProvider.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -313,12 +313,12 @@ async function getContext() {
   return context;
 }
 
-// node_modules/@microsoft/power-apps/dist/app/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/app/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/data/multiSelectPicklistUtils.js
+// sdk/node_modules/@microsoft/power-apps/dist/data/multiSelectPicklistUtils.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -341,7 +341,7 @@ function deserializeMultiSelectPicklistFields(record, fields) {
   }
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/ConnectionUtils.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/ConnectionUtils.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -361,7 +361,7 @@ async function resolveCompositeConnectionsAsync() {
   return executePluginAsync("AppPowerAppsClientPlugin", "resolveCompositeConnectionsAsync", []);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/OperationExecutor.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/OperationExecutor.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -387,7 +387,7 @@ var OperationExecutor = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/telemetry/log.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/telemetry/log.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -489,7 +489,7 @@ var Log = class _Log {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/common/types.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/common/types.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -507,7 +507,7 @@ var DataSources;
   DataSources2["Connector"] = "Connector";
 })(DataSources || (DataSources = {}));
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/error/codes.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/error/codes.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -538,7 +538,7 @@ var ErrorCodes;
   ErrorCodes2["TokenAcquisitionFailed"] = "TOKEN_ACQUISITION_FAILED";
 })(ErrorCodes || (ErrorCodes = {}));
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/error/messages.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/error/messages.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -595,7 +595,7 @@ var DataOperationErrorMessages;
   DataOperationErrorMessages2["MissingFileData"] = "File data is required";
 })(DataOperationErrorMessages || (DataOperationErrorMessages = {}));
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/error/types.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/error/types.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -619,7 +619,7 @@ var PowerDataRuntimeError = class extends Error {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/types/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/types/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -627,7 +627,7 @@ function isOperationResult(result) {
   return result?.success !== void 0;
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/error/constants.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/error/constants.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -656,7 +656,7 @@ var ConnectorOperationName;
   ConnectorOperationName2["RetrieveMultipleRecords"] = "connectorDataOperation.retrieveMultipleRecordsAsync";
 })(ConnectorOperationName || (ConnectorOperationName = {}));
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/error/util.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/error/util.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -709,12 +709,12 @@ function parseHttpPluginError(error) {
   };
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/error/error.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/error/error.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/data/defaultOperationOrchestrator.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/data/defaultOperationOrchestrator.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -993,7 +993,7 @@ var DefaultDataOperationOrchestrator = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/common/utils.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/common/utils.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -1032,7 +1032,7 @@ function isGuidPermissive(value) {
   return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/shared/stringQueryOptions.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/shared/stringQueryOptions.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -1075,7 +1075,7 @@ function convertOptionsToQueryString(options) {
   return parts.length ? `?${parts.join("&")}` : "";
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/connectorDataOperationExecutor.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/connectorDataOperationExecutor.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -1379,15 +1379,27 @@ var ConnectorDataOperationExecutor = class {
     const dataSourceInfo = await this._connectionsService.getDataSource(tableName);
     const isSharedSql = (connectionReference.apiId ?? "").indexOf("shared_sql") > -1;
     const isSharePoint = (connectionReference.apiId ?? "").indexOf("shared_sharepointonline") > -1;
-    const datasetNameOverride = connectionReference.datasetNameOverride?.trim();
+    let datasetNameOverride = connectionReference.datasetNameOverride?.trim();
+    if (isSharedSql && datasetNameOverride) {
+      datasetNameOverride = connectionReference.datasetNameOverride;
+    }
     const datasetName = datasetNameOverride || connectionReference.datasetName || "";
-    const normalizedDatasetName = isSharedSql && datasetNameOverride ? normalizeSqlDatasetOverride(datasetNameOverride) : datasetName;
     const rawTableId = connectionReference.tableNameOverride?.trim() || dataSourceInfo.tableId;
+    let encodedDatasetName;
+    let encodedTableId = encodeURIComponent(rawTableId);
+    const sqlDatasetParts = isSharedSql ? datasetName.split(",") : [];
+    if (sqlDatasetParts.length === 2) {
+      encodedDatasetName = sqlDatasetParts.map((part) => encodeURIComponent(encodeURIComponent(datasetNameOverride ? normalizeSqlDatasetOverride(part) : part))).join(",");
+      encodedTableId = encodeURIComponent(encodedTableId);
+    } else {
+      const normalizedDatasetName = isSharedSql && datasetNameOverride ? normalizeSqlDatasetOverride(datasetNameOverride) : datasetName;
+      encodedDatasetName = isSharePoint ? encodeURIComponent(encodeURIComponent(datasetName)) : encodeURIComponent(normalizedDatasetName);
+    }
     const urlBuilder = {
       runtimeUrl: connectionReference.runtimeUrl ?? "",
       connectionName: connectionReference.connectionName ?? "",
-      datasetName: isSharePoint ? encodeURIComponent(encodeURIComponent(datasetName)) : encodeURIComponent(normalizedDatasetName),
-      tableId: encodeURIComponent(rawTableId),
+      datasetName: encodedDatasetName,
+      tableId: encodedTableId,
       version: dataSourceInfo.version,
       isSharedSql
     };
@@ -1643,7 +1655,7 @@ var ConnectorDataOperationExecutor = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/dataverseDataOperationExecutor.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/dataverseDataOperationExecutor.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -2395,13 +2407,16 @@ function toODataLiteral(value, type, format) {
     const items = Array.isArray(value) ? value : [value];
     return JSON.stringify(items);
   }
+  if (type === "object" && typeof value === "object") {
+    return JSON.stringify(value);
+  }
   if (type === "string") {
     return `'${String(value).replace(/'/g, "''")}'`;
   }
   return String(value);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/metadata/runtimeDataSourceService.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/metadata/runtimeDataSourceService.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -2495,7 +2510,7 @@ var RuntimeDataSourceService = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/metadata/runtimeMetadataOperations.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/metadata/runtimeMetadataOperations.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -2526,7 +2541,7 @@ var RuntimeMetadataOperations = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/runtimeClient/runtimeDataClient.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/runtimeClient/runtimeDataClient.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3010,7 +3025,7 @@ var RuntimeDataClient = class _RuntimeDataClient {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/runtimeClient/runtimeMetadataClient.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/runtimeClient/runtimeMetadataClient.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3097,7 +3112,7 @@ var RuntimeMetadataClient = class _RuntimeMetadataClient {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/runtimeClient/runtimeClientProvider.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/runtimeClient/runtimeClientProvider.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3177,7 +3192,7 @@ var RuntimeClientProvider = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/powerDataRuntime.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/powerDataRuntime.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3266,7 +3281,7 @@ var PowerDataRuntime = class {
   }
 };
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/powerDataRuntimeInstance.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/powerDataRuntimeInstance.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3281,7 +3296,7 @@ function getPowerDataRuntime(powerDataSourcesInfoProvider, powerOperationExecuto
   return powerDataRuntimeInstance;
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/powerDataSourcesInfoProvider.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/powerDataSourcesInfoProvider.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3323,7 +3338,7 @@ var PowerDataSourcesInfoProvider = class _PowerDataSourcesInfoProvider {
 };
 var powerDataSourcesInfoProvider_default = PowerDataSourcesInfoProvider;
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/getRuntimeContext.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/runtime/getRuntimeContext.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3340,7 +3355,7 @@ async function getPowerSdkInstance(dataSourcesInfo) {
   return getPowerDataRuntime(provider, executor);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/createRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/createRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3348,7 +3363,7 @@ async function createRecordAsync(dataSourcesInfo, tableName, record) {
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.createRecordAsync(tableName, record);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/deleteFileOrImageFromRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/deleteFileOrImageFromRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3356,7 +3371,7 @@ async function deleteFileOrImageFromRecord(dataSourcesInfo, tableName, recordId,
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.deleteFileOrImageFromRecord(tableName, recordId, columnName, partitionId);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/deleteRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/deleteRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3364,7 +3379,7 @@ async function deleteRecordAsync(dataSourcesInfo, tableName, recordId, partition
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.deleteRecordAsync(tableName, recordId, partitionId);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/downloadFileFromRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/downloadFileFromRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3372,7 +3387,7 @@ async function downloadFileFromRecord(dataSourcesInfo, tableName, recordId, colu
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.downloadFileFromRecord(tableName, recordId, columnName, partitionId);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/downloadImageFromRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/downloadImageFromRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3380,7 +3395,7 @@ async function downloadImageFromRecord(dataSourcesInfo, tableName, recordId, col
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.downloadImageFromRecord(tableName, recordId, columnName, fullSize);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/execute.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/execute.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3388,7 +3403,7 @@ async function executeAsync(dataSourcesInfo, operation) {
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.executeAsync(operation);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveMultipleRecords.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveMultipleRecords.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3396,7 +3411,7 @@ async function retrieveMultipleRecordsAsync(dataSourcesInfo, tableName, options)
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.retrieveMultipleRecordsAsync(tableName, options);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveDataverseQuery.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveDataverseQuery.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3419,7 +3434,7 @@ async function retrieveSavedQueryAsync(dataSourcesInfo, tableName, savedQueryId,
   }
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/retrieveRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3427,7 +3442,7 @@ async function retrieveRecordAsync(dataSourcesInfo, tableName, recordId, options
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.retrieveRecordAsync(tableName, recordId, options);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/updateRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/updateRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3435,7 +3450,7 @@ async function updateRecordAsync(dataSourcesInfo, tableName, recordId, changes, 
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.updateRecordAsync(tableName, recordId, changes, partitionId);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/api/uploadRecord.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/api/uploadRecord.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3443,7 +3458,7 @@ async function uploadFileToRecord(dataSourcesInfo, tableName, recordId, columnNa
   return await (await getPowerSdkInstance(dataSourcesInfo)).Data.uploadFileToRecord(tableName, recordId, columnName, fileName, data, partitionId);
 }
 
-// node_modules/@microsoft/power-apps/dist/data/powerAppsData.js
+// sdk/node_modules/@microsoft/power-apps/dist/data/powerAppsData.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3492,12 +3507,12 @@ function getClient(dataSourcesInfo) {
   };
 }
 
-// node_modules/@microsoft/power-apps/dist/data/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/data/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/mockDataOperationExecutor.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/mockDataOperationExecutor.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3616,17 +3631,17 @@ function createMockDataExecutor(data) {
   return new MockDataOperationExecutor(data);
 }
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/data/executors/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/data/executors/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/data/executors/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/internal/data/core/types/dataverseMetadata.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/core/types/dataverseMetadata.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
@@ -3756,17 +3771,17 @@ function getCascadeTypeName(value) {
   return cascadeTypeEnum[value];
 }
 
-// node_modules/@microsoft/power-apps/dist/data/metadata/dataverse/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/data/metadata/dataverse/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// node_modules/@microsoft/power-apps/dist/internal/data/index.js
+// sdk/node_modules/@microsoft/power-apps/dist/internal/data/index.js
 /*!
  * Copyright (C) Microsoft Corporation. All rights reserved.
  */
 
-// power-apps-data-entry.js
+// sdk/power-apps-data-entry.js
 var BRIDGE_INIT_TIMEOUT_MS = 8e3;
 var PLUGIN_CALL_TIMEOUT_MS = 3e4;
 var CompatibilityPowerAppsBridge = class {
