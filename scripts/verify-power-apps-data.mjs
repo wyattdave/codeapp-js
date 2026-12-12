@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bundlePath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, "codeApp", "dist", "power-apps-data.js");
 const bundle = await readFile(bundlePath, "utf8");
-assert.match(bundle, /Bundled from @microsoft\/power-apps v1\.6\.0\b/);
+assert.match(bundle, /Bundled from @microsoft\/power-apps v1\.6\.1\b/);
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`;
 const requests = [];
 const recordId = "00000000-0000-0000-0000-000000000001";
@@ -308,4 +308,4 @@ try {
   else globalThis.window = previousWindow;
 }
 
-console.log("Verified SDK 1.6.0: legacy API, merged sources, Dataverse updates/actions, saved queries, paging, expand/apply, connector URLs, context, and bridge safeguards.");
+console.log("Verified SDK 1.6.1: legacy API, merged sources, Dataverse updates/actions, saved queries, paging, expand/apply, connector URLs, context, and bridge safeguards.");
